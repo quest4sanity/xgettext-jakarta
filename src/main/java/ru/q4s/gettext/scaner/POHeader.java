@@ -41,7 +41,7 @@ public class POHeader {
 	/**
 	 * "Language: ru\n"
 	 */
-	private String language = "";
+	private String language = "<BASE-LANGUAGE>";
 	
 	/**
 	 * "MIME-Version: 1.0\n"

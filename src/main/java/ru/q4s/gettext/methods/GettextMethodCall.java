@@ -1,6 +1,9 @@
 package ru.q4s.gettext.methods;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import lombok.Data;
 import lombok.Getter;
@@ -57,6 +60,22 @@ public abstract class GettextMethodCall implements Comparable<GettextMethodCall>
 			if(c != 0) return c;
 		}
 		return Integer.valueOf(o1.size()).compareTo(o2.size());
+	}
+	
+	/**
+	 * Проверка, что хотя бы в одном литерале есть подстановки вида {0} 
+	 */
+	public boolean hasFormating() {
+		Stream<String> s = msgid.stream();
+		if(msgidPlural != null) s = Stream.concat(s, msgidPlural.stream());
+		if(msgctxt != null) s = Stream.concat(s, msgctxt.stream());
+		
+		return s.filter(l -> {
+					Pattern pattern = Pattern.compile("\\{\\d+\\}");
+					Matcher matcher = pattern.matcher(l);
+					return matcher.find();
+				})
+				.count() > 0;
 	}
 	
 	public enum MethodType {

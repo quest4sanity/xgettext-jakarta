@@ -30,7 +30,7 @@ public class GettextPotFormator {
 		header.setPoRevisionDate(now);
 		
 		StringBuilder sb = new StringBuilder();
-		//sb.append("#, fuzzy\n");
+		sb.append("#, fuzzy\n");
 		sb.append("msgid \"\"\n");
 		sb.append("msgstr \"\"\n");
 		sb.append(MessageFormat.format("\"Project-Id-Version: {0}\\n\"\n", header.getProjectIdVersion()));
@@ -79,6 +79,10 @@ public class GettextPotFormator {
 				.map(cmd -> "#: " + cmd.getFile().toString() + ":" + cmd.getLineStart().toString() + "\n")
 				.reduce("", String::concat)
 		);
+		
+		if(e.getKey().hasFormating()) {
+			sb.append( "#, java-format\n");
+		}
 		
 		switch (e.getKey().getMethodType()) {
 		case TR:
