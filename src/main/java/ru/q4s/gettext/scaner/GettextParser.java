@@ -2,6 +2,7 @@ package ru.q4s.gettext.scaner;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -15,7 +16,7 @@ public interface GettextParser {
 	 * 
 	 * @param file Файл, для которого надо получить список комманд
 	 */
-	Stream<CommandRegion> parse(File file) throws IOException;
+	Stream<CommandRegion> parse(File file, InputStream is) throws IOException;
 	
 	/**
 	 * Передача настроек 

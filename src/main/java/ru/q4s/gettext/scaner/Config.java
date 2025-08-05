@@ -1,18 +1,60 @@
 package ru.q4s.gettext.scaner;
 
+import java.io.File;
+import java.util.Date;
+import java.util.List;
+
 import lombok.Data;
+import ru.q4s.gettext.methods.MethodDescripition;
 
 @Data
 public class Config {
 
-	private String prefix = "i18n";
+	/**
+	 * Кодировка для сканируемыех файлов
+	 */
+	private String fromCode;
 	
-	private String command_tr = "tr";
+	/**
+	 * Папки, в которых надо искать файлы
+	 */
+	private List<File> directories;
 	
-	private String command_trn = "trn";
+	/**
+	 * Cписков относительных путей файлов, которые надо сканировать.
+	 * Поиск файлов происходит в {@link #directories}.
+	 */
+	private List<File> filesFrom;
+
+	/**
+	 * Файл, куда надо поместить строки, требующие перевода. 
+	 */
+	private File outputFile;
 	
-	private String command_trc = "trc";
+	/**
+	 * Языки которые надо использовать при сканировании (не используется)
+	 */
+	private List<String> languages;
+
+	/**
+	 * Расширения файлов, которые можно брать при сканировании (не используется) 
+	 */
+	private List<String> extentions;
 	
-	private String command_trnc = "trnc";
+	/**
+	 * Описание команд. Это формат ключевых слов gettext за исключением того, 
+	 * что запятые заменены на вертикальюую черту.  .
+	 */
+	private List<String> keywords;
+	
+	/**
+	 * Расшифрованное описание методов, сделанное на основе {@link #keywords}
+	 */
+	private List<MethodDescripition> methodDescs;
+	
+	/**
+	 * Максимальная дата изменения для всех сканируемых файлов. 
+	 */
+	private Date lastModified;
 	
 }

@@ -2,11 +2,13 @@ package ru.q4s.gettext.messages;
 
 import java.io.File;
 
+import lombok.Builder;
 import lombok.Data;
 import lombok.ToString;
 
 @Data
 @ToString
+@Builder
 public class GettextMessage {
 
 	private Severity severity;

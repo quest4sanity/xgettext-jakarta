@@ -27,6 +27,7 @@ public class GettextParserFactory {
 				}
 			}
 			return null;
+			
 		} catch( Exception e) {
 			throw new RuntimeException(e);
 		}

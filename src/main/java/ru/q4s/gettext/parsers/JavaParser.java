@@ -1,10 +1,11 @@
 package ru.q4s.gettext.parsers;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -18,10 +19,11 @@ import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
 
 import lombok.Getter;
-import ru.q4s.gettext.methods.TrMethodCall;
-import ru.q4s.gettext.methods.TrcMethodCall;
-import ru.q4s.gettext.methods.TrnMethodCall;
-import ru.q4s.gettext.methods.TrncMethodCall;
+import ru.q4s.gettext.messages.GettextMessage;
+import ru.q4s.gettext.messages.Severity;
+import ru.q4s.gettext.methods.MethodCall;
+import ru.q4s.gettext.methods.MethodDescripition;
+import ru.q4s.gettext.methods.MethodParamDesc;
 import ru.q4s.gettext.scaner.AbstractGettextParser;
 import ru.q4s.gettext.scaner.CommandRegion;
 import ru.q4s.gettext.scaner.Config;
@@ -38,28 +40,28 @@ public class JavaParser extends AbstractGettextParser {
 	private File file;
 	
 	@Override
-	public Stream<CommandRegion> parse(File file) {
+	public Stream<CommandRegion> parse(File file, InputStream is) throws IOException {
 		this.file = file;
-		return getMethodCalls()
+		
+		signalException(GettextMessage.builder()
+				.severity(Severity.INFO)
+				.file(file)
+				.message(MessageFormat.format("Processing file \"{0}\"", file))
+				.build());
+		
+		return getMethodCalls(is)
 				.flatMap(this::convertToCommands);
 	}
 
-	public Stream<MethodCallExpr> getMethodCalls() {
-		CompilationUnit cu = null;
-        try( InputStream in = new FileInputStream(file)) {
-                cu = StaticJavaParser.parse(in);
+	/**
+	 * Возвращает описание методов для первого попавшегося файла при выборе 
+	 * из списка дирректорий. 
+	 */
+	public Stream<MethodCallExpr> getMethodCalls(InputStream is) {
+		CompilationUnit cu = StaticJavaParser.parse(is);
 
-         		List<MethodCallExpr> methodCalls = cu.findAll(MethodCallExpr.class);
-//        		List<FieldDeclaration> fields = cu.findAll(FieldDeclaration.class);
-//        		List<Node> nodes = cu.findAll(Node.class);
-    			return methodCalls.stream();
-
-//        } catch (FileNotFoundException e ) {
-//			e.printStackTrace();
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return null;
+ 		List<MethodCallExpr> methodCalls = cu.findAll(MethodCallExpr.class);
+		return methodCalls.stream();
 	}
 	
 	private Stream<CommandRegion> convertToCommands(MethodCallExpr expr) {
@@ -75,94 +77,38 @@ public class JavaParser extends AbstractGettextParser {
 			Integer lineStart = expr.getRange().get().begin.line;
 			
 			CommandRegion command = CommandRegion.builder().build();
+			command.setText(expr.toString());
 			command.setFile(file);
 			command.setLineStart(lineStart);
-			command.setText(expr.toString());
-			    
-			if(getConfig().getPrefix().equals(prefix)) {
-				if(config.getCommand_tr().equals(name)) {
-					CommandRegion ncmd = parseTrCommand(children, command);
-					if(ncmd != null) {
-						sb.add(ncmd);
+			
+			String fullName = prefix + "." + name;
+			
+			for(MethodDescripition methodDesc: config.getMethodDescs()) {
+				Integer c = methodDesc.necessaryParamsCount();
+				if(methodDesc.getName().equals(fullName) && children.size() >= c + 2) {
+					@SuppressWarnings("unchecked")
+					List<List<String>> allParamLiterals = Arrays.asList(new List[c]);
+					for(MethodParamDesc parDesc: methodDesc.getParameters()) {
+						int pos = parDesc.getPosition();
+						List<String> oneParamLiterals = parseStringLiteral(children.get(pos + 2));
+						allParamLiterals.set(pos, oneParamLiterals);
 					}
-				} else if(config.getCommand_trc().equals(name)) {
-					CommandRegion ncmd = parseTrcCommand(children, command);
-					if(ncmd != null) {
-						sb.add(ncmd);
-					}
-				} else if(config.getCommand_trn().equals(name)) {
-					CommandRegion ncmd = parseTrnCommand(children, command);
-					if(ncmd != null) {
-						sb.add(ncmd);
-					}
-				} else 
-				if(config.getCommand_trnc().equals(name)) {
-					CommandRegion ncmd = parseTrncCommand(children, command);
-					if(ncmd != null) {
-						sb.add(ncmd);
-					}
+					MethodCall methodCall = new MethodCall();
+					methodCall.setMethodDesc(methodDesc);
+					methodCall.setAllParamLiterals(allParamLiterals);
+					
+					CommandRegion ncmd = new CommandRegion(
+							command.getFile(),
+							command.getText(),
+							command.getLineStart(),
+							methodCall);
+					sb.add(ncmd);
 				}
 			}
 		}
 		return sb.build();
 	}
 	
-	private CommandRegion parseTrCommand(List<Node> children, CommandRegion command) {
-		List<String> param1 = parseStringLiteral(children.get(2));
-		TrMethodCall cmd = new TrMethodCall();
-		cmd.setMsgid(param1);
-		CommandRegion ncmd = new CommandRegion(
-				command.getFile(),
-				command.getText(),
-				command.getLineStart(),
-				cmd);
-		return ncmd;
-	}
-	
-	private CommandRegion parseTrcCommand(List<Node> children, CommandRegion command) {
-		List<String> param1 = parseStringLiteral(children.get(2));
-		List<String> param2 = parseStringLiteral(children.get(3));
-		TrcMethodCall cmd = new TrcMethodCall();
-		cmd.setMsgctxt(param1);
-		cmd.setMsgid(param2);
-		CommandRegion ncmd = new CommandRegion(
-				command.getFile(),
-				command.getText(),
-				command.getLineStart(),
-				cmd);
-		return ncmd;
-	}
-	
-	private CommandRegion parseTrnCommand(List<Node> children, CommandRegion command) {
-		List<String> param1 = parseStringLiteral(children.get(2));
-		List<String> param2 = parseStringLiteral(children.get(3));
-		TrnMethodCall cmd = new TrnMethodCall();
-		cmd.setMsgid(param1);
-		cmd.setMsgidPlural(param2);
-		CommandRegion ncmd = new CommandRegion(
-				command.getFile(),
-				command.getText(),
-				command.getLineStart(),
-				cmd);
-		return ncmd;
-	}
-	
-	private CommandRegion parseTrncCommand(List<Node> children, CommandRegion command) {
-		List<String> param1 = parseStringLiteral(children.get(2));
-		List<String> param2 = parseStringLiteral(children.get(3));
-		List<String> param3 = parseStringLiteral(children.get(4));
-		TrncMethodCall cmd = new TrncMethodCall();
-		cmd.setMsgctxt(param1);
-		cmd.setMsgid(param2);
-		cmd.setMsgidPlural(param3);
-		CommandRegion ncmd = new CommandRegion(
-				command.getFile(),
-				command.getText(),
-				command.getLineStart(),
-				cmd);
-		return ncmd;
-	}
-
 	/**
 	 * Разбор строкового литерала в выражении. Литерал может состоять из 
 	 * нескольких строк, соединенных знаком +
@@ -192,7 +138,7 @@ public class JavaParser extends AbstractGettextParser {
 			}
 		
 		} else {
-			throw new IllegalArgumentException();
+			throw new IllegalArgumentException("Неверный параметр");
 		}
 	}
 }

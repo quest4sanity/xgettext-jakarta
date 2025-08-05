@@ -7,7 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
-import ru.q4s.gettext.methods.GettextMethodCall;
+import ru.q4s.gettext.methods.MethodCall;
 
 @Data
 @AllArgsConstructor
@@ -21,6 +21,6 @@ public class CommandRegion {
 	
 	private Integer lineStart;
 
-	private GettextMethodCall method;
+	private MethodCall method;
 	
 }

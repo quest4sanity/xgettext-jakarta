@@ -1,35 +1,40 @@
-package ru.q4s.gettext.formators;
+package ru.q4s.gettext.formaters;
 
 import java.text.MessageFormat;
 import java.text.SimpleDateFormat;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import ru.q4s.gettext.methods.GettextMethodCall;
+import ru.q4s.gettext.methods.MethodCall;
 import ru.q4s.gettext.scaner.CommandRegion;
+import ru.q4s.gettext.scaner.Config;
 import ru.q4s.gettext.scaner.POHeader;
 
-public class GettextPotFormator {
+public class GettextPotFormater {
 
 	private static SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("YYYY-MM-dd HH:mm:ssZ");
 	
-	public GettextPotFormator() {
+	public GettextPotFormater() {
 	}
 
 	private POHeader header;
 	
-	public String format(Stream<CommandRegion> stream) {
-		String now = DATE_FORMAT.format(new Date());
+	public String format(Stream<CommandRegion> stream, Config config) {
+		String creationDate = DATE_FORMAT.format(config.getLastModified());
 		
 		header = new POHeader();
-		header.setPotCreationDate(now);
-		header.setPoRevisionDate(now);
+		header.setPotCreationDate(creationDate);
+		header.setPoRevisionDate(creationDate);
 		
 		StringBuilder sb = new StringBuilder();
+		sb.append("# SOME DESCRIPTIVE TITLE.\n");
+		sb.append("# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER\n");
+		sb.append("# This file is distributed under the same license as the PACKAGE package.\n");
+		sb.append("# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.\n");
+		sb.append("#\n");
 		sb.append("#, fuzzy\n");
 		sb.append("msgid \"\"\n");
 		sb.append("msgstr \"\"\n");
@@ -51,7 +56,7 @@ public class GettextPotFormator {
 		
 		// Сгруппируем по содержимому команд (по значению их параметров). 
 		// Отсортируем команды по порядку: команда, файл, положение в файле
-		Map<GettextMethodCall, List<CommandRegion>> methodCalls = 
+		Map<MethodCall, List<CommandRegion>> methodCalls = 
 				stream.collect(Collectors.groupingBy(CommandRegion::getMethod));
 		
 		sb.append(methodCalls.entrySet().stream()
@@ -69,50 +74,39 @@ public class GettextPotFormator {
 	 * 
 	 * @return Текст описания команды в формате PO
 	 */
-	private String processCommand(Map.Entry<GettextMethodCall, List<CommandRegion>> e) {
+	private String processCommand(Map.Entry<MethodCall, List<CommandRegion>> cmd) {
 		StringBuilder sb = new StringBuilder();
 
 		// Имена файлов в комментарии идут по порядку имени файла и позиции в файле
-		sb.append(e.getValue().stream()
+		sb.append(cmd.getValue().stream()
 				.sorted(Comparator.comparing(CommandRegion::getFile)
 						.thenComparing(CommandRegion::getLineStart))
-				.map(cmd -> "#: " + cmd.getFile().toString() + ":" + cmd.getLineStart().toString() + "\n")
+				.map(c -> "#: " + c.getFile().toString() + ":" + c.getLineStart().toString() + "\n")
 				.reduce("", String::concat)
 		);
 		
-		if(e.getKey().hasFormating()) {
+		if(cmd.getKey().hasFormating()) {
 			sb.append( "#, java-format\n");
 		}
 		
-		switch (e.getKey().getMethodType()) {
-		case TR:
-			sb.append( "msgid " + convetStringLiteral(e.getKey().getMsgid()) + "\n");
-			sb.append( "msgstr \"\"\n");
-			break;
-		case TRN:
-			sb.append( "msgid " + convetStringLiteral(e.getKey().getMsgid()) + "\n");
-			sb.append( "msgid_plural " + convetStringLiteral(e.getKey().getMsgidPlural()) + "\n");
-			Stream.iterate(0, i -> i+1).limit(header.getNplurals()).forEach(i -> {
-				sb.append( "msgstr[" + i + "] \"\"\n"); 
-			});
-			break;
-		case TRC:
-			sb.append( "msgctxt " + convetStringLiteral(e.getKey().getMsgctxt()) + "\n");
-			sb.append( "msgid " + convetStringLiteral(e.getKey().getMsgid()) + "\n");
-			sb.append( "msgstr \"\"\n");
-			break;
-		case TRNC:
-			sb.append( "msgctxt " + convetStringLiteral(e.getKey().getMsgctxt()) + "\n");
-			sb.append( "msgid " + convetStringLiteral(e.getKey().getMsgid()) + "\n");
-			sb.append( "msgid_plural " + convetStringLiteral(e.getKey().getMsgidPlural()) + "\n");
-			Stream.iterate(0, i -> i+1).limit(header.getNplurals()).forEach(i -> {
-				sb.append( "msgstr[" + i + "] \"\"\n"); 
-			});
-			break;
-		default:
-			throw new RuntimeException("Несуществующая команда");
-		}
+		List<String> msgctxt = cmd.getKey().getMsgctxt();
+		List<String> msgid = cmd.getKey().getMsgid();
+		List<String> msgidPlural = cmd.getKey().getMsgidPlural();
 
+		if(msgctxt != null) {
+			sb.append( "msgctxt " + convetStringLiteral(msgctxt) + "\n");
+		}
+		if(msgid != null) {
+			sb.append( "msgid " + convetStringLiteral(msgid) + "\n");
+		}
+		if(msgidPlural != null) {
+			sb.append( "msgid_plural " + convetStringLiteral(msgidPlural) + "\n");
+			Stream.iterate(0, i -> i+1).limit(header.getNplurals()).forEach(i -> {
+				sb.append( "msgstr[" + i + "] \"\"\n"); 
+			});
+		} else {
+			sb.append( "msgstr \"\"\n");
+		}
 		sb.append("\n");
 		return sb.toString();
 	}

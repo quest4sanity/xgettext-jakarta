@@ -7,11 +7,8 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.stream.Stream;
 
-import javax.el.ELException;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPath;
@@ -19,7 +16,7 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpression;
 import javax.xml.xpath.XPathFactory;
 
-import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
@@ -27,24 +24,11 @@ import org.w3c.dom.Text;
 import org.xml.sax.EntityResolver;
 import org.xml.sax.InputSource;
 
-import com.sun.el.parser.AstMethodArguments;
-import com.sun.el.parser.AstPlus;
-import com.sun.el.parser.AstString;
-import com.sun.el.parser.AstValue;
-import com.sun.el.parser.ELParser;
-import com.sun.el.parser.Node;
-import com.sun.el.parser.NodeVisitor;
-
-//import jakarta.el.ELException;
 import lombok.Getter;
-import ru.q4s.gettext.messages.GettextError;
-import ru.q4s.gettext.methods.TrMethodCall;
-import ru.q4s.gettext.methods.TrcMethodCall;
-import ru.q4s.gettext.methods.TrnMethodCall;
-import ru.q4s.gettext.methods.TrncMethodCall;
+import ru.q4s.gettext.messages.GettextMessage;
+import ru.q4s.gettext.messages.Severity;
 import ru.q4s.gettext.scaner.AbstractGettextParser;
 import ru.q4s.gettext.scaner.CommandRegion;
-import ru.q4s.gettext.scaner.Config;
 import ru.q4s.gettext.scaner.ParserDescription;
 
 /**
@@ -60,31 +44,41 @@ public class XhtmlParser extends AbstractGettextParser {
 	@Getter
 	private String content;
 	
+	/**
+	 * Возвращает описание вызовов комманд для первого попавшегося файла 
+	 * при выборе из списка дирректорий. 
+	 * @throws IOException 
+	 */
 	@Override
-	public Stream<CommandRegion> parse(File file) {
- 		
-		
-		try {
-			this.file = file;
-			String content = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
-			this.content = content.replace("\r\n", "\n").replace("\n\r", "\n").replace("\r", "\n");
+	public Stream<CommandRegion> parse(File file, InputStream is) throws IOException {
+		this.file = file;
 
-			return parseXmlText()
-					.distinct()
-					.flatMap(this::convertToExpressions)
-					.flatMap(this::convertToCommands);
-			
-		} catch (IOException e) {
-			throw new RuntimeException(e);
-		}
+		GettextELParser elParser = new GettextELParser()
+				.setErrorProcessor(getErrorProcessor());
+		
+		String content = IOUtils.toString(is, StandardCharsets.UTF_8);
+		this.content = content.replace("\r\n", "\n").replace("\n\r", "\n").replace("\r", "\n");
+		signalException(GettextMessage.builder()
+				.severity(Severity.INFO)
+				.file(file)
+				.message(MessageFormat.format("Processing file \"{0}\"", file))
+				.build());
+
+		return parseXmlText()
+				.distinct()
+				.flatMap(this::convertToExpressions)
+				.flatMap(c -> elParser.parse(getConfig(), c));
 	}
 	
 	/**
-	 * Разбор текста XML файла. Из него извлекаются значения аттрибутов и общий текст. 
+	 * Разбор текста XML файла. Из него извлекаются значения аттрибутов и общий текст.
+	 * <p>
+	 * В поток входят тользко значения, которые потенциально содержат EL-выражения,
+	 * то есть, содержат их префикс. Остальные значения опускаются.  
 	 * 
 	 * @param content Содержимое XML файла. 
 	 * 
-	 * @return Поток из текстовых значений аттрибутов и текста. 
+	 * @return Поток из текстовых значений аттрибутов и общего текста (вне аттрибутов и комманд). 
 	 */
 	protected Stream<String> parseXmlText() {
 		try {
@@ -157,182 +151,14 @@ public class XhtmlParser extends AbstractGettextParser {
 			int lineStart = lineNum(content, pos);
 			//int lineEnd = lineNum(content, pos + value.length());
 		    CommandRegion region = CommandRegion.builder().build();
-	    	region.setFile(file);
 	    	region.setText(value);
+	    	region.setFile(file);
 	    	region.setLineStart(lineStart);
 	    	sb.add(region);
 		}
 		return sb.build();
 	}	
 	
-	/**
-	 * Распарсивание EL-выражения и поиск в нем коммант перевода.
-	 * 
-	 * @param file Файл, в которои приосходит работа. 
-	 * 
-	 * @param content Текстовое представление файла (в UTF-8 и UNIX формате). 
-	 * 
-	 * @param commands Текстовое представление команд трансляции. 
-	 * 
-	 * @return
-	 */
-	protected Stream<CommandRegion> convertToCommands(CommandRegion command) {
-		Config config = getConfig();
-		String value = command.getText();
-		Stream.Builder<CommandRegion> sb = Stream.builder();
-		
-			Node node = ELParser.parse(value);
-			node.accept(new NodeVisitor() {
-				public void visit(Node node) throws ELException {
-					try {
-						if(node instanceof AstValue && node.jjtGetNumChildren() == 2) {
-							String ident = node.jjtGetChild(0).getImage();
-							Node func =  node.jjtGetChild(1);
-							String suffix = func.getImage();
-							if(config.getPrefix().equals(ident)) {
-								if(config.getCommand_tr().equals(suffix)) {
-									CommandRegion ncmd = parseTrCommand(func, command);
-									if(ncmd != null) {
-										sb.add(ncmd);
-									}
-								} else if(config.getCommand_trc().equals(suffix)) {
-									CommandRegion ncmd = parseTrcCommand(func, command);
-									if(ncmd != null) {
-										sb.add(ncmd);
-									}
-								} else if(config.getCommand_trn().equals(suffix)) {
-									CommandRegion ncmd = parseTrnCommand(func, command);
-									if(ncmd != null) {
-										sb.add(ncmd);
-									}
-								} else if(config.getCommand_trnc().equals(suffix)) {
-									CommandRegion ncmd = parseTrncCommand(func, command);
-									if(ncmd != null) {
-										sb.add(ncmd);
-									}
-								}
-							}
-						}
-					} catch (Exception e) {
-						signalException(new GettextError(null, MessageFormat.format(
-								"Wrong translate expression \"{0}\"", command.getText()),
-								command.getFile(), command.getLineStart().toString()));
-					}
-				}
-			});
-		return sb.build();
-	}
-	
-	private CommandRegion parseTrCommand(Node func, CommandRegion command) {
-		Node args = func.jjtGetChild(0);
-		if(args instanceof AstMethodArguments) {
-			List<String> param1 = parseStringLiteral(args.jjtGetChild(0));
-			TrMethodCall cmd = new TrMethodCall();
-			cmd.setMsgid(param1);
-			CommandRegion ncmd = new CommandRegion(
-					command.getFile(),
-					command.getText(),
-					command.getLineStart(),
-					cmd);
-			return ncmd;
-		} else {
-			return null;
-		}
-	}
-	
-	private CommandRegion parseTrcCommand(Node func, CommandRegion command) {
-		Node args = func.jjtGetChild(0);
-		if(args instanceof AstMethodArguments) {
-			List<String> param1 = parseStringLiteral(args.jjtGetChild(0));
-			List<String> param2 = parseStringLiteral(args.jjtGetChild(1));
-			TrcMethodCall cmd = new TrcMethodCall();
-			cmd.setMsgctxt(param1);
-			cmd.setMsgid(param2);
-			CommandRegion ncmd = new CommandRegion(
-					command.getFile(),
-					command.getText(),
-					command.getLineStart(),
-					cmd);
-			return ncmd;
-		} else {
-			return null;
-		}
-	}
-	
-	private CommandRegion parseTrnCommand(Node func, CommandRegion command) {
-		Node args = func.jjtGetChild(0);
-		if(args instanceof AstMethodArguments) {
-			List<String> param1 = parseStringLiteral(args.jjtGetChild(0));
-			List<String> param2 = parseStringLiteral(args.jjtGetChild(1));
-			TrnMethodCall cmd = new TrnMethodCall();
-			cmd.setMsgid(param1);
-			cmd.setMsgidPlural(param2);
-			CommandRegion ncmd = new CommandRegion(
-					command.getFile(),
-					command.getText(),
-					command.getLineStart(),
-					cmd);
-			return ncmd;
-		} else {
-			return null;
-		}
-	}
-	
-	private CommandRegion parseTrncCommand(Node func, CommandRegion command) {
-		Node args = func.jjtGetChild(0);
-		if(args instanceof AstMethodArguments) {
-			List<String> param1 = parseStringLiteral(args.jjtGetChild(0));
-			List<String> param2 = parseStringLiteral(args.jjtGetChild(1));
-			List<String> param3 = parseStringLiteral(args.jjtGetChild(1));
-			TrncMethodCall cmd = new TrncMethodCall();
-			cmd.setMsgctxt(param1);
-			cmd.setMsgid(param2);
-			cmd.setMsgidPlural(param3);
-			CommandRegion ncmd = new CommandRegion(
-					command.getFile(),
-					command.getText(),
-					command.getLineStart(),
-					cmd);
-			return ncmd;
-		} else {
-			return null;
-		}
-	}
-	
-	/**
-	 * Разбор строкового литерала в выражении. Литерал может состоять из 
-	 * нескольких строк, соединенных знаком +
-	 * 
-	 * @param node Узел для составного строкового выражения. 
-	 * 
-	 * @return Список строк. 
-	 * 
-	 * @throws IllegalArgumentException если выражение сложнее чем сумма 
-	 * строк. 
-	 */
-	private List<String> parseStringLiteral(Node node) {
-		List<String> str = new ArrayList<>();
-		parseStringLiteralDeep(node, str);
-		return str;
-	}
-	
-	private void parseStringLiteralDeep(Node node, List<String> str) {
-		if(node instanceof AstString) {
-			StringBuilder sb = new StringBuilder(node.getImage());
-			int len = sb.length();
-			sb.replace(0, 1, "\"");
-			sb.replace(len-1, len, "\"");
-			str.add(sb.toString());
-		
-		} else if(node instanceof AstPlus) {
-			for(int i = 0; i < node.jjtGetNumChildren(); i++) {
-				parseStringLiteralDeep(node.jjtGetChild(i),  str); 
-			}
-		
-		} else {
-			throw new IllegalArgumentException();
-		}
-	}
 	
 	protected boolean isContainsExpression(String value) {
 		return value.indexOf("#"+"{") >= 0 || value.indexOf("$"+"{") >= 0;

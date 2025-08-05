@@ -1,6 +1,7 @@
 package ru.q4s.gettext.methods;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -11,30 +12,49 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Абстрактный метод Gettext, отвечающий за перевод текста на другой язык. 
+ * Метод Gettext, отвечающий за перевод текста на другой язык. 
  */
 @Data
 @ToString
-public abstract class GettextMethodCall implements Comparable<GettextMethodCall> {
+public class MethodCall implements Comparable<MethodCall> {
 
-	public abstract boolean hasPlural();
-	
-	public abstract boolean hasContext();
-	
-	@Getter @Setter
-	private MethodType methodType;
+//	public abstract boolean hasPlural();
+//	
+//	public abstract boolean hasContext();
 	
 	@Getter @Setter
-	private List<String> msgid;
+	private MethodDescripition methodDesc;
 	
 	@Getter @Setter
-	private List<String> msgctxt;
+	private List<List<String>> allParamLiterals;
 	
-	@Getter @Setter
-	private List<String> msgidPlural;
+	
+	public List<String> getMsgid() {
+		Optional<Integer> pos = methodDesc.getParameters().stream()
+			.filter(p -> p.getType() == ParamType.ID)
+			.map(MethodParamDesc::getPosition)
+			.findFirst();
+		return pos.isPresent()? allParamLiterals.get(pos.get()): null;
+	}
+	
+	public List<String> getMsgctxt() {
+		Optional<Integer> pos = methodDesc.getParameters().stream()
+				.filter(p -> p.getType() == ParamType.CONTEXT)
+				.map(MethodParamDesc::getPosition)
+				.findFirst();
+		return pos.isPresent()? allParamLiterals.get(pos.get()): null;
+	}
+	
+	public List<String> getMsgidPlural() {
+		Optional<Integer> pos = methodDesc.getParameters().stream()
+				.filter(p -> p.getType() == ParamType.PLURAL)
+				.map(MethodParamDesc::getPosition)
+				.findFirst();
+		return pos.isPresent()? allParamLiterals.get(pos.get()): null;
+	}
 	
 	@Override
-	public int compareTo(GettextMethodCall o) {
+	public int compareTo(MethodCall o) {
 		int c = compareLists(getMsgid(), o.getMsgid());
 		if(c != 0) return c;
 		
@@ -66,9 +86,9 @@ public abstract class GettextMethodCall implements Comparable<GettextMethodCall>
 	 * Проверка, что хотя бы в одном литерале есть подстановки вида {0} 
 	 */
 	public boolean hasFormating() {
-		Stream<String> s = msgid.stream();
-		if(msgidPlural != null) s = Stream.concat(s, msgidPlural.stream());
-		if(msgctxt != null) s = Stream.concat(s, msgctxt.stream());
+		Stream<String> s = getMsgid().stream();
+		if(getMsgidPlural() != null) s = Stream.concat(s, getMsgidPlural().stream());
+		if(getMsgctxt() != null) s = Stream.concat(s, getMsgctxt().stream());
 		
 		return s.filter(l -> {
 					Pattern pattern = Pattern.compile("\\{\\d+\\}");
@@ -76,9 +96,5 @@ public abstract class GettextMethodCall implements Comparable<GettextMethodCall>
 					return matcher.find();
 				})
 				.count() > 0;
-	}
-	
-	public enum MethodType {
-		TR, TRC, TRN, TRNC
 	}
 }
