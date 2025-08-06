@@ -48,4 +48,15 @@ public class JavaParserBaseTest {
 	private String splitField = i18n.tr("Разбитая "
 			 + "строка 48");
 	
+	/**
+	 * Тестирование наличия формата. 
+	 */
+	public String printWithFormat() {
+		String strFormat = MessageFormat.format(i18n.tr("Строка 55 со значением {0}"), i);
+
+		String strShortFormat = i18n.tr("Строка 57 со значением {0}", i);
+
+		String strExcape = MessageFormat.format(i18n.tr("Строка 59 со спецсимволами \'\"\r\n\t"), i);
+	}
+	
 }

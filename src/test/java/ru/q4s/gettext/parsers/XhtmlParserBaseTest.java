@@ -1,7 +1,9 @@
 package ru.q4s.gettext.parsers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.InputStream;
@@ -14,6 +16,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import com.sun.el.parser.ELParser;
+import com.sun.el.parser.Node;
 
 import ru.q4s.gettext.scaner.CommandRegion;
 import ru.q4s.gettext.scaner.Config;
@@ -132,8 +137,45 @@ class XhtmlParserBaseTest {
 
 		// Расположение в комментарии (не должно быть)
 		found = commands.stream()
-			.filter(c ->c.getLineStart() == 38)
+			.filter(c ->c.getLineStart() == 34)
 			.collect(Collectors.toList());
 		assertEquals(0, found.size());
+	}
+	
+	@Test
+	@DisplayName("Тестирование разбора Java кода на особые случаи")
+	void testSpecialCases() {
+		// Не должно быть форматирования
+		List<CommandRegion> found = commands.stream()
+			.filter(c ->c.getLineStart() == 15)
+			.collect(Collectors.toList());
+		
+		assertEquals(1, found.size());
+		assertFalse(found.get(0).getMethod().hasFormating());
+		
+		// Должно быть форматирование
+		found = commands.stream()
+			.filter(c ->c.getLineStart() == 37)
+			.collect(Collectors.toList());
+		
+		assertEquals(1, found.size());
+		assertTrue(found.get(0).getMethod().hasFormating());
+		
+		// Спецсимволы внутри строки
+		found = commands.stream()
+			.filter(c ->c.getLineStart() == 39)
+			.collect(Collectors.toList());
+		
+		assertEquals(1, found.size());
+		assertEquals("i18n.tr", found.get(0).getMethod().getMethodDesc().getName());
+		assertEquals("[\"Строка 39 со спецсимволами &<>\"\\$\\{\\r\\n\\t\"]", 
+				found.get(0).getMethod().getMsgid().toString());
+	}
+	
+	@Test
+	void testTmp() {
+		String value = "#{i18n.tr('Строка 39 со спецсимволами &<>\\\\$\\\\{\\\\n')}";
+		Node node = ELParser.parse(value);
+		node = node;
 	}
 }

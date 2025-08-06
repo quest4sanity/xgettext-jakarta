@@ -68,7 +68,7 @@ public class XhtmlParser extends AbstractGettextParser {
 		return parseXmlText()
 				.distinct()
 				.flatMap(this::convertToExpressions)
-				.flatMap(c -> elParser.parse(getConfig(), c));
+				.flatMap(c -> elParser.parse(getConfig(), file, c));
 	}
 	
 	/**
@@ -153,7 +153,9 @@ public class XhtmlParser extends AbstractGettextParser {
 	 */
 	protected Stream<CommandRegion> convertToExpressions(String value) {
 		Stream.Builder<CommandRegion> sb = Stream.builder();
-		for(int pos = content.indexOf(value); pos >=0; pos = content.indexOf(value, pos + 1)) {
+		
+		String escValue = escapeHtml(value);
+		for(int pos = content.indexOf(escValue); pos >=0; pos = content.indexOf(escValue, pos + 1)) {
 			int lineStart = lineNum(content, pos);
 			//int lineEnd = lineNum(content, pos + value.length());
 		    CommandRegion region = CommandRegion.builder().build();
@@ -176,5 +178,34 @@ public class XhtmlParser extends AbstractGettextParser {
 			row ++;
 		}
 		return row;
+	}
+	
+	/**
+	 * Обратное экранирование строки бывает нужно для того, чтобы найти эту строку в тексте. 
+	 * Последнее же нужно, чтобы можно было вычислить номер строки, где она находится. 
+	 * <p>
+	 * В данном коде можно посмотреть все спецсимволы, которые поддерживает парсер.  
+	 */
+	private String escapeHtml(String value) {
+		StringBuilder escValue = new StringBuilder();
+		for(int i=0; i<value.length(); i++) {
+			switch(value.charAt(i)) {
+			case '\"': 
+				escValue.append("&quot;");
+				break;
+			case '<':
+				escValue.append("&lt;");
+				break;
+			case '>':
+				escValue.append("&gt;");
+				break;
+			case '&':
+				escValue.append("&amp;");
+				break;
+			default:
+				escValue.append(value.charAt(i));
+			}
+		}
+		return escValue.toString();
 	}
 }

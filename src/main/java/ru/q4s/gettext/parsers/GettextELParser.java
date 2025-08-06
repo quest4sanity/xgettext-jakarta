@@ -1,5 +1,6 @@
 package ru.q4s.gettext.parsers;
 
+import java.io.File;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import com.sun.el.parser.NodeVisitor;
 
 import ru.q4s.gettext.messages.GettextError;
 import ru.q4s.gettext.messages.GettextMessage;
+import ru.q4s.gettext.messages.Severity;
 import ru.q4s.gettext.methods.MethodCall;
 import ru.q4s.gettext.methods.MethodDescripition;
 import ru.q4s.gettext.methods.MethodParamDesc;
@@ -46,10 +48,11 @@ public class GettextELParser implements ErrorSupplier {
 	 * @return Команды с добавленными описанием метода и его параметрами. Все 
 	 *         методы унаследуют один текст, имя файла и номер строки. 
 	 */
-	public Stream<CommandRegion> parse(Config config, CommandRegion command) {
+	public Stream<CommandRegion> parse(Config config, File file, CommandRegion command) {
 		String value = command.getText();
 		Stream.Builder<CommandRegion> sb = Stream.builder();
 		
+		try {
 			Node node = ELParser.parse(value);
 			node.accept(new NodeVisitor() {
 				public void visit(Node node) throws ELException {
@@ -96,6 +99,13 @@ public class GettextELParser implements ErrorSupplier {
 					}
 				}
 			});
+		} catch(ELException e) {
+			signalException(GettextMessage.builder()
+					.severity(Severity.ERROR)
+					.file(file)
+					.message(e.getMessage())
+					.build());
+		}
 		return sb.build();
 	}
 	
