@@ -52,17 +52,18 @@ public class XhtmlParser extends AbstractGettextParser {
 	@Override
 	public Stream<CommandRegion> parse(File file, InputStream is) throws IOException {
 		this.file = file;
+		
+		signalException(GettextMessage.builder()
+				.severity(Severity.INFO)
+				.file(file)
+				.message(MessageFormat.format("Processing file \"{0}\"", file))
+				.build());
 
 		GettextELParser elParser = new GettextELParser()
 				.setErrorProcessor(getErrorProcessor());
 		
 		String content = IOUtils.toString(is, StandardCharsets.UTF_8);
 		this.content = content.replace("\r\n", "\n").replace("\n\r", "\n").replace("\r", "\n");
-		signalException(GettextMessage.builder()
-				.severity(Severity.INFO)
-				.file(file)
-				.message(MessageFormat.format("Processing file \"{0}\"", file))
-				.build());
 
 		return parseXmlText()
 				.distinct()
@@ -130,7 +131,12 @@ public class XhtmlParser extends AbstractGettextParser {
 			return sb.build();
 			
 		} catch (Exception e) {
-			throw new RuntimeException(e);
+			signalException(GettextMessage.builder()
+					.severity(Severity.ERROR)
+					.file(file)
+					.message(e.getMessage())
+					.build());
+			return Stream.empty();
 		}
 	}
 	

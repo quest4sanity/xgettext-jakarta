@@ -34,7 +34,7 @@ public class Scan {
     public static void main(String[] args) {
     	// ЗАПЛАТКА!
     	// Приведем аргументы из формата Linux в формат JCommander
-    	// Отключим обработку символа "=" и ","ж
+    	// Отключим обработку символа "=" и ",". Вместо "," теперь будет "|".
     	String[] args2 = Arrays.stream(args)
     		.flatMap(o -> {
     			Stream.Builder<String> sb = Stream.builder();
@@ -150,6 +150,7 @@ public class Scan {
 	 * @return Список найденных описаний комманд трансляции. 
 	 */
 	private static Stream<CommandRegion> collectCommands(Config config) {
+			;
 		return config.getFilesFrom().stream()
 			.flatMap(file -> {
 				for(File dir: config.getDirectories()) {

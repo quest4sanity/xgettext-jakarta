@@ -1,0 +1,43 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="http://java.sun.com/jsf/facelets"
+      xmlns:f="http://java.sun.com/jsf/core"
+      xmlns:h="http://java.sun.com/jsf/html"
+	  xmlns:p="http://primefaces.org/ui"
+	  xmlns:i18n="q4s/survey/i18n">
+
+<ui:composition template="/templates/commonPage.xhtml">
+	<ui:define name="pageBody">
+		<h:form id="Form">
+			<h:panelGroup layout="block" styleClass="flex_container">
+				<p:panel header="#{i18n.tr('Строка 13')}" style="max-width: 30%;">
+					<p>
+						<h:outputText value="#{i18n.tr('Строка 15')}"/>
+						
+						<h:outputText value="#{i18n.trn('Строка 17', 'Множественная форма 17')}"/>
+						
+						<h:outputText value="#{i18n.trc('Контекст 19', 'Строка 19')}"/>
+						
+						<h:outputText value="#{i18n.trnc('Контекст 21', 'Строка 21', 'Множественная форма 21')}"/>
+					</p>
+				</p:panel>
+				<p:panel header="#{i18n:tr('Произведения искусства')}" style="max-width: 30%;">
+					
+					<p> 
+					#{i18n.tr('Строка 27')}
+					</p>
+					<p>
+					#{i18n.tr('Разбитая ' + 
+							'строка 30') +
+					i18n.tr('Строка 30')}
+					</p>
+					
+				</p:panel>
+			</h:panelGroup>			
+		<!-- 
+			i18n.trn('Это попасть в тесты не должно') -->
+		</h:form>
+	</ui:define>
+</ui:composition>
+
+</html>
