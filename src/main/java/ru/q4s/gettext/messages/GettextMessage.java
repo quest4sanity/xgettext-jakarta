@@ -1,15 +1,15 @@
 package ru.q4s.gettext.messages;
 
 import java.io.File;
+import java.text.MessageFormat;
 
-import lombok.Builder;
 import lombok.Data;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
 @Data
-@ToString
-@Builder
-public class GettextMessage {
+@Getter @Setter
+public abstract class GettextMessage {
 
 	private Severity severity;
 	
@@ -19,13 +19,19 @@ public class GettextMessage {
 	
 	private File file;
 	
-	private String range;
+	private Integer line;
 	
-	public GettextMessage(Severity severity, String code, String message, File file, String range) {
+	public GettextMessage(Severity severity, String code, String message, File file, Integer line) {
 		this.severity = severity;
 		this.code = code;
 		this.message = message;
 		this.file = file;
-		this.range = range;
+		this.line = line;
+	}
+
+	@Override
+	public String toString() {
+		return MessageFormat.format("{0} {1} {2} {3}", 
+				getCode(), getMessage(), getFile(), getLine());
 	}
 }

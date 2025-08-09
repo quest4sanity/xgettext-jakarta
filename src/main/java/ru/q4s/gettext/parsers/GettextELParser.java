@@ -1,11 +1,9 @@
 package ru.q4s.gettext.parsers;
 
 import java.io.File;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import javax.el.ELException;
@@ -18,19 +16,18 @@ import com.sun.el.parser.ELParser;
 import com.sun.el.parser.Node;
 import com.sun.el.parser.NodeVisitor;
 
-import ru.q4s.gettext.messages.GettextError;
-import ru.q4s.gettext.messages.GettextMessage;
-import ru.q4s.gettext.messages.Severity;
+import ru.q4s.gettext.messages.specific.ELWarningNotParsed;
 import ru.q4s.gettext.methods.MethodCall;
 import ru.q4s.gettext.methods.MethodDescripition;
 import ru.q4s.gettext.methods.MethodParamDesc;
 import ru.q4s.gettext.scaner.CommandRegion;
 import ru.q4s.gettext.scaner.Config;
-import ru.q4s.gettext.scaner.ErrorSupplier;
+import ru.q4s.gettext.scaner.GettextMessageFactory;
+import ru.q4s.gettext.scaner.GettextMessageProcessor;
 
-public class GettextELParser implements ErrorSupplier {
+public class GettextELParser {
 	
-	private Consumer<GettextMessage> errorProcessor;
+	private static GettextMessageProcessor messages = GettextMessageFactory.getProcessor();
 
 	public GettextELParser() {
 	}
@@ -93,18 +90,12 @@ public class GettextELParser implements ErrorSupplier {
 							}
 						}
 					} catch (Exception e) {
-						signalException(new GettextError(null, MessageFormat.format(
-								"Wrong translate expression \"{0}\"", command.getText()),
-								command.getFile(), command.getLineStart().toString()));
+						messages.send(new ELWarningNotParsed(file, command.getLineStart(), command.getText(), e));
 					}
 				}
 			});
 		} catch(ELException e) {
-			signalException(GettextMessage.builder()
-					.severity(Severity.ERROR)
-					.file(file)
-					.message(e.getMessage())
-					.build());
+			messages.send(new ELWarningNotParsed(file, command.getLineStart(), command.getText(), e));
 		}
 		return sb.build();
 	}
@@ -143,18 +134,5 @@ public class GettextELParser implements ErrorSupplier {
 		} else {
 			throw new IllegalArgumentException();
 		}
-	}
-
-	/**
-	 * Регистрация обработчика ошибок
-	 */
-	public GettextELParser setErrorProcessor(Consumer<GettextMessage> errorProcessor) {
-		this.errorProcessor = errorProcessor;
-		return this;
-	}
-	
-	@Override
-	public void signalException(GettextMessage exception) {
-		errorProcessor.accept(exception);
 	}
 }

@@ -1,9 +1,7 @@
 package ru.q4s.gettext.parsers;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -19,14 +17,15 @@ import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
 
 import lombok.Getter;
-import ru.q4s.gettext.messages.GettextMessage;
-import ru.q4s.gettext.messages.Severity;
+import ru.q4s.gettext.messages.specific.ProcessingInfoProcessFile;
 import ru.q4s.gettext.methods.MethodCall;
 import ru.q4s.gettext.methods.MethodDescripition;
 import ru.q4s.gettext.methods.MethodParamDesc;
 import ru.q4s.gettext.scaner.AbstractGettextParser;
 import ru.q4s.gettext.scaner.CommandRegion;
 import ru.q4s.gettext.scaner.Config;
+import ru.q4s.gettext.scaner.GettextMessageFactory;
+import ru.q4s.gettext.scaner.GettextMessageProcessor;
 import ru.q4s.gettext.scaner.ParserDescription;
 
 /**
@@ -36,18 +35,16 @@ import ru.q4s.gettext.scaner.ParserDescription;
 	description = "Код на языке Java" )
 public class JavaParser extends AbstractGettextParser {
 
+	private static GettextMessageProcessor messages = GettextMessageFactory.getProcessor();
+
 	@Getter
 	private File file;
 	
 	@Override
-	public Stream<CommandRegion> parse(File file, InputStream is) throws IOException {
+	public Stream<CommandRegion> parse(File file, InputStream is) {
 		this.file = file;
 		
-		signalException(GettextMessage.builder()
-				.severity(Severity.INFO)
-				.file(file)
-				.message(MessageFormat.format("Processing file \"{0}\"", file))
-				.build());
+		messages.send(new ProcessingInfoProcessFile(file));
 		
 		return getMethodCalls(is)
 				.flatMap(this::convertToCommands);

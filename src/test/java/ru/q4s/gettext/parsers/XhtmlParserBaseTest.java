@@ -2,6 +2,7 @@ package ru.q4s.gettext.parsers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,7 +45,6 @@ class XhtmlParserBaseTest {
 		
 		commands = new XhtmlParser()
 			.setConfigr(config)
-			.setErrorProcessor(m -> {})
 			.parse(new File(filename), is)
 			.collect(Collectors.toList());
 	}
@@ -173,9 +173,10 @@ class XhtmlParserBaseTest {
 	}
 	
 	@Test
+	@DisplayName("Тестирование компиляции EL-выражения со спецсимволамии")
 	void testTmp() {
 		String value = "#{i18n.tr('Строка 39 со спецсимволами &<>\\\\$\\\\{\\\\n')}";
 		Node node = ELParser.parse(value);
-		node = node;
+		assertNotNull(node);
 	}
 }

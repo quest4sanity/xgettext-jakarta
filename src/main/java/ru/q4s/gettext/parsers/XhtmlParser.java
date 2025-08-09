@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.text.MessageFormat;
 import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -25,10 +24,13 @@ import org.xml.sax.EntityResolver;
 import org.xml.sax.InputSource;
 
 import lombok.Getter;
-import ru.q4s.gettext.messages.GettextMessage;
-import ru.q4s.gettext.messages.Severity;
+import ru.q4s.gettext.messages.specific.ProcessingErrorIO;
+import ru.q4s.gettext.messages.specific.ProcessingInfoProcessFile;
+import ru.q4s.gettext.messages.specific.XhtmlErrorNotParsed;
 import ru.q4s.gettext.scaner.AbstractGettextParser;
 import ru.q4s.gettext.scaner.CommandRegion;
+import ru.q4s.gettext.scaner.GettextMessageFactory;
+import ru.q4s.gettext.scaner.GettextMessageProcessor;
 import ru.q4s.gettext.scaner.ParserDescription;
 
 /**
@@ -38,6 +40,8 @@ import ru.q4s.gettext.scaner.ParserDescription;
 	description = "Шаблоны для страниц JSF" )
 public class XhtmlParser extends AbstractGettextParser {
 	
+	private static GettextMessageProcessor messages = GettextMessageFactory.getProcessor();
+
 	@Getter
 	private File file;
 	
@@ -50,25 +54,26 @@ public class XhtmlParser extends AbstractGettextParser {
 	 * @throws IOException 
 	 */
 	@Override
-	public Stream<CommandRegion> parse(File file, InputStream is) throws IOException {
+	public Stream<CommandRegion> parse(File file, InputStream is) {
 		this.file = file;
 		
-		signalException(GettextMessage.builder()
-				.severity(Severity.INFO)
-				.file(file)
-				.message(MessageFormat.format("Processing file \"{0}\"", file))
-				.build());
-
-		GettextELParser elParser = new GettextELParser()
-				.setErrorProcessor(getErrorProcessor());
+		messages.send(new ProcessingInfoProcessFile(file));
 		
-		String content = IOUtils.toString(is, StandardCharsets.UTF_8);
-		this.content = content.replace("\r\n", "\n").replace("\n\r", "\n").replace("\r", "\n");
+		try {
+			String content = IOUtils.toString(is, StandardCharsets.UTF_8);
+			this.content = content.replace("\r\n", "\n").replace("\n\r", "\n").replace("\r", "\n");
 
-		return parseXmlText()
-				.distinct()
-				.flatMap(this::convertToExpressions)
-				.flatMap(c -> elParser.parse(getConfig(), file, c));
+			GettextELParser elParser = new GettextELParser();
+			
+			return parseXmlText()
+					.distinct()
+					.flatMap(this::convertToExpressions)
+					.flatMap(c -> elParser.parse(getConfig(), file, c));
+		
+		} catch (IOException e) {
+			messages.send(new ProcessingErrorIO(file, e));
+			return Stream.empty();
+		}
 	}
 	
 	/**
@@ -131,11 +136,7 @@ public class XhtmlParser extends AbstractGettextParser {
 			return sb.build();
 			
 		} catch (Exception e) {
-			signalException(GettextMessage.builder()
-					.severity(Severity.ERROR)
-					.file(file)
-					.message(e.getMessage())
-					.build());
+			messages.send(new XhtmlErrorNotParsed(file));
 			return Stream.empty();
 		}
 	}

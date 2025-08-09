@@ -8,70 +8,82 @@
 	<packaging>jar</packaging>
 	<version>0.1.0-SNAPSHOT</version>
 
-    <licenses>
-        <license>
-            <name>GPL2 w/ CPE</name>
-            <url>https://www.gnu.org/software/classpath/license.html</url>
-            <distribution>repo</distribution>
-        </license>
-    </licenses>
+	<licenses>
+		<license>
+			<name>GPL2 w/ CPE</name>
+			<url>https://www.gnu.org/software/classpath/license.html</url>
+			<distribution>repo</distribution>
+		</license>
+	</licenses>
 
+	<inceptionYear>2025</inceptionYear>
+	<developers>
+		<developer>
+			<id>q4s</id>
+			<name>Vladimir Bogdanov</name>
+			<roles>
+				<role>Developer</role>
+			</roles>
+		</developer>
+	</developers>
+	
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-		
+
 		<maven.compiler.source>8</maven.compiler.source>
 		<maven.compiler.target>8</maven.compiler.target>
 	</properties>
-	    
+
 	<dependencies>
-		<!-- EL-expression parsing -->
+		<!-- EL-expression parser -->
 		<dependency>
-		    <groupId>org.glassfish</groupId>
-		    <artifactId>jakarta.el</artifactId>
-		    <version>3.0.4</version>
-		</dependency>		
-		
-		<!-- Java code parsing -->
-		<dependency>
-		    <groupId>com.github.javaparser</groupId>
-		    <artifactId>javaparser-symbol-solver-core</artifactId>
-		    <version>3.27.0</version>
+			<groupId>org.glassfish</groupId>
+			<artifactId>jakarta.el</artifactId>
+			<version>3.0.4</version>
 		</dependency>
-		
+
+		<!-- Java code parser (up to 21) -->
 		<dependency>
-		    <groupId>commons-io</groupId>
-		    <artifactId>commons-io</artifactId>
-		    <version>2.20.0</version>
+			<groupId>com.github.javaparser</groupId>
+			<artifactId>javaparser-symbol-solver-core</artifactId>
+			<version>3.27.0</version>
 		</dependency>
-		
+
 		<dependency>
-		    <groupId>org.slf4j</groupId>
-		    <artifactId>slf4j-api</artifactId>
-		    <version>1.7.36</version>
+			<groupId>commons-io</groupId>
+			<artifactId>commons-io</artifactId>
+			<version>2.20.0</version>
 		</dependency>
-		
-		<!--Linkiung by annotations in  compile time -->
+
 		<dependency>
-		    <groupId>org.atteo.classindex</groupId>
-		    <artifactId>classindex</artifactId>
-		    <version>3.13</version>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>1.7.36</version>
 		</dependency>
-		
+
+		<!-- Linkiung by annotations in  compile time -->
+		<dependency>
+			<groupId>org.atteo.classindex</groupId>
+			<artifactId>classindex</artifactId>
+			<version>3.13</version>
+		</dependency>
+
 		<!-- Command line arguments parsing -->
 		<dependency>
-		    <groupId>com.beust</groupId>
-		    <artifactId>jcommander</artifactId>
-		    <version>1.82</version>
+			<groupId>com.beust</groupId>
+			<artifactId>jcommander</artifactId>
+			<version>1.82</version>
 		</dependency>
-		
+
 		<!-- boilerplate code automation -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.32</version>
-        </dependency>
-        
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>1.18.32</version>
+			<scope>provided</scope>
+		</dependency>
+
 		<!-- Загрузчик приложения -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -116,31 +128,31 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<version>2.7.18</version>
-	            <configuration>
-	                <mainClass>ru.rb.reports.tool.Process</mainClass>
-	                <layout>JAR</layout>
-	            </configuration>
-	            <executions>
-	                <execution>
-	                    <goals>
-	                        <goal>repackage</goal>
-	                    </goals>
-		            </execution>
-	            </executions>
+				<configuration>
+					<mainClass>ru.q4s.gettext.scaner.Scan</mainClass>
+					<layout>JAR</layout>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>repackage</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
-            <plugin>
-                <groupId>com.googlecode.gettext-commons</groupId>
-                <artifactId>gettext-maven-plugin</artifactId>
-                <version>1.3.0-SNAPSHOT</version>
-                <executions>
-                    <execution>
-                        <id>convert-po-class</id>
-                        <phase>compile</phase>
-                        <goals>
-                            <goal>dist</goal>
-                        </goals>
-                    </execution>
-                </executions>
+			<plugin>
+				<groupId>com.googlecode.gettext-commons</groupId>
+				<artifactId>gettext-maven-plugin</artifactId>
+				<version>1.3.0-SNAPSHOT</version>
+				<executions>
+					<execution>
+						<id>convert-po-class</id>
+						<phase>compile</phase>
+						<goals>
+							<goal>dist</goal>
+						</goals>
+					</execution>
+				</executions>
 				<configuration>
 					<extraSourceDirs>
 						<extraSourceDir>
@@ -162,12 +174,16 @@
 						<keyword>i18n.trc:1c,2</keyword>
 						<keyword>i18n.trnc:1c,2,3</keyword>
 					</keywords>
-					<!-- <xgettextCmd>${basedir}/src/main/po/xgettext-jsf.sh</xgettextCmd> -->
+					<!-- 
+					-->
+					<xgettextCmd>${basedir}/xgettext-jakarta.cmd</xgettextCmd> 
 					<poDirectory>${basedir}/src/test/resources/podata</poDirectory>
-					<targetBundler>ru.q4s.i18n.Messages</targetBundler>
-					<outputDirectory>${project.build.testOutputDirectory}</outputDirectory>
+
+					<targetBundle>ru.q4s.i18n.Messages</targetBundle>
+					<generateFormat>JAVA</generateFormat>
+					<outputDirectory>${project.build.directory}/generated-test-sources/gettext</outputDirectory>
 				</configuration>
-                <!--
+				<!--
                 <configuration>
                     <sourceDirectory>src/main/java</sourceDirectory>
                     <targetBundle>
@@ -177,8 +193,27 @@
                     <outputDirectory>${project.build.testOutputDirectory}</outputDirectory>
                 </configuration>
                 -->
-            </plugin>
-            <!--
+			</plugin>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>build-helper-maven-plugin</artifactId>
+				<version>3.3.0</version>
+				<executions>
+					<execution>
+						<id>add-test-sources</id>
+						<phase>generate-test-sources</phase>
+						<goals>
+							<goal>add-test-source</goal>
+						</goals>
+						<configuration>
+							<sources>
+								<source>${project.build.directory}/generated-test-sources/gettext</source>
+							</sources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!--
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-release-plugin</artifactId>
@@ -187,7 +222,8 @@
                     <branchName>branch_${project.version}</branchName>                    
                     <dryRun>false</dryRun>
                     <preparationGoals />
-                    <arguments>-DskipTests -Dmaven.javadoc.skip=false -Dmaven.source.skip=false -Djavax.faces.project_stage=Production</arguments>
+                    <arguments>-DskipTests -Dmaven.javadoc.skip=false -Dmaven.source.skip=false
+			-Djavax.faces.project_stage=Production</arguments>
                     <scmCommentPrefix>-BUILD VERSION-</scmCommentPrefix>
                     <resume>false</resume>
                 </configuration>

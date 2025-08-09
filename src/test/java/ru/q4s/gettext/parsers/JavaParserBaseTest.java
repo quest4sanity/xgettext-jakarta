@@ -41,7 +41,6 @@ class JavaParserBaseTest {
 		
 		commands = new JavaParser()
 			.setConfigr(config)
-			.setErrorProcessor(m -> {})
 			.parse(new File(filename), is)
 			.collect(Collectors.toList());
 	}

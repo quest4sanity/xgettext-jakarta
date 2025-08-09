@@ -1,17 +1,14 @@
 package ru.q4s.gettext.scaner;
 
-import java.util.function.Consumer;
-
 import lombok.Getter;
-import ru.q4s.gettext.messages.GettextMessage;
 
-public abstract class AbstractGettextParser implements GettextParser, ErrorSupplier {
+public abstract class AbstractGettextParser implements GettextParser {
 
 	@Getter
 	private Config config;
 	
-	@Getter
-	private Consumer<GettextMessage> errorProcessor;
+//	@Getter
+//	private Consumer<GettextMessage> errorProcessor;
 
 	public AbstractGettextParser() {
 	}
@@ -22,17 +19,17 @@ public abstract class AbstractGettextParser implements GettextParser, ErrorSuppl
 		return this;
 	}
 
-	/**
-	 * Регистрация обработчика ошибок
-	 */
-	@Override
-	public GettextParser setErrorProcessor(Consumer<GettextMessage> errorProcessor) {
-		this.errorProcessor = errorProcessor;
-		return this;
-	}
-	
-	@Override
-	public void signalException(GettextMessage exception) {
-		errorProcessor.accept(exception);
-	}
+//	/**
+//	 * Регистрация обработчика ошибок
+//	 */
+//	@Override
+//	public GettextParser setErrorProcessor(Consumer<GettextMessage> errorProcessor) {
+//		this.errorProcessor = errorProcessor;
+//		return this;
+//	}
+//	
+//	@Override
+//	public void signalException(GettextMessage exception) {
+//		errorProcessor.accept(exception);
+//	}
 }

@@ -12,16 +12,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.FileUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
 
 import ru.q4s.gettext.arguments.Arguments;
 import ru.q4s.gettext.formaters.GettextPotFormater;
-import ru.q4s.gettext.messages.GettextMessage;
-import ru.q4s.gettext.messages.Severity;
+import ru.q4s.gettext.messages.specific.ProcessingErrorIO;
 import ru.q4s.gettext.methods.MethodDescripition;
 
 /**
@@ -29,10 +26,12 @@ import ru.q4s.gettext.methods.MethodDescripition;
  */
 public class Scan {
 	
-	private static final Logger logger = LoggerFactory.getLogger(Process.class);
+	private static GettextMessageProcessor messages = GettextMessageFactory.getProcessor();
 
     public static void main(String[] args) {
-    	// ЗАПЛАТКА!
+    	// ВНИМЕНИЕ ЗАПЛАТКА!
+    	// Приложение доложно работать в Linux нотации опций, а в JComander 
+    	// нотация отличающаяся. Поэтому надо привести из одного формата в другой.
     	// Приведем аргументы из формата Linux в формат JCommander
     	// Отключим обработку символа "=" и ",". Вместо "," теперь будет "|".
     	String[] args2 = Arrays.stream(args)
@@ -160,15 +159,11 @@ public class Scan {
 						if(parser != null) {
 							try(InputStream is = new FileInputStream(absoluteFile)) {
 								return parser.setConfigr(config)
-									.setErrorProcessor(m -> Scan.errorProcessing(dir, m))
+//									.setErrorProcessor(m -> Scan.errorProcessing(dir, m))
 									.parse(file, is);
 								
 							} catch (IOException e) {
-								errorProcessing(file, GettextMessage.builder()
-										.severity(Severity.ERROR)
-										.file(file)
-										.message(e.getMessage())
-										.build());
+								messages.send(new ProcessingErrorIO(file, e));
 								return Stream.empty();
 							}
 						}
@@ -176,24 +171,6 @@ public class Scan {
 				}
 				return Stream.empty();
 			});
-	}
-	
-	/**
-	 * @param baseDir Корневая дирректория, от которой шло сканирование (для
-	 *                создания относительных путей. 
-	 * @param e       Информация об ошибке. 
-	 */
-	private static void errorProcessing(File baseDir, GettextMessage e) {
-		switch (e.getSeverity()) {
-		case ERROR:
-			logger.error(e.toString());
-			break;
-		case WARN:
-			logger.warn(e.toString());
-			break;
-		default:
-			logger.info(e.toString());
-		}
 	}
 	
 	/**
