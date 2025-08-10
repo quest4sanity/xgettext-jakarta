@@ -1,0 +1,16 @@
+package q4s.xgettext.messages;
+
+import java.io.File;
+
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+
+@Data
+@EqualsAndHashCode(callSuper=true)
+@ToString(callSuper = true)
+public abstract class GettextInfo extends GettextMessage {
+	public GettextInfo(String code, String message, File file, Integer line) {
+		super(Severity.INFO, code, message, file, line);
+	}
+}

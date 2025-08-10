@@ -5,3 +5,7 @@
 /.factorypath
 /.project
 /*.cmd
+/*.log
+/*.tmp
+/TODO.md
+

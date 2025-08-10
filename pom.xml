@@ -3,10 +3,10 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>ru.q4s</groupId>
+	<groupId>q4s.gettext</groupId>
 	<artifactId>xgettext-jakarta</artifactId>
 	<packaging>jar</packaging>
-	<version>0.1.0-SNAPSHOT</version>
+	<version>0.2.0-SNAPSHOT</version>
 
 	<licenses>
 		<license>
@@ -129,7 +129,7 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<version>2.7.18</version>
 				<configuration>
-					<mainClass>ru.q4s.gettext.scaner.Scan</mainClass>
+					<mainClass>q4s.xgettext.scaner.Scan</mainClass>
 					<layout>JAR</layout>
 				</configuration>
 				<executions>
@@ -179,9 +179,9 @@
 					<xgettextCmd>${basedir}/xgettext-jakarta.cmd</xgettextCmd> 
 					<poDirectory>${basedir}/src/test/resources/podata</poDirectory>
 
-					<targetBundle>ru.q4s.i18n.Messages</targetBundle>
+					<targetBundle>q4s.xgettext.i18n.Messages</targetBundle>
 					<generateFormat>JAVA</generateFormat>
-					<outputDirectory>${project.build.directory}/generated-test-sources/gettext</outputDirectory>
+					<outputDirectory>${project.build.directory}/generated-test-sources/xgettext</outputDirectory>
 				</configuration>
 				<!--
                 <configuration>
@@ -207,7 +207,7 @@
 						</goals>
 						<configuration>
 							<sources>
-								<source>${project.build.directory}/generated-test-sources/gettext</source>
+								<source>${project.build.directory}/generated-test-sources/xgettext</source>
 							</sources>
 						</configuration>
 					</execution>
