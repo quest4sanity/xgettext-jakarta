@@ -7,8 +7,11 @@ import java.util.stream.Collectors;
 import q4s.xgettext.methods.MethodDescripition;
 
 public class TestConfig extends Config {
+	
 
 	public TestConfig() {
+		super();
+		
 		setFromCode("UTF-8");
 		
 		List<String> languages = new ArrayList<>();
@@ -26,5 +29,4 @@ public class TestConfig extends Config {
 				.collect(Collectors.toList());
 		setMethodDescs(methodDescs);
 	}
-
 }

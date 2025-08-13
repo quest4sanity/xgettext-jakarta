@@ -1,8 +1,10 @@
 package q4s.xgettext.scaner;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.Date;
 import java.util.List;
+import java.util.Properties;
 
 import lombok.Data;
 import q4s.xgettext.methods.MethodDescripition;
@@ -10,6 +12,8 @@ import q4s.xgettext.methods.MethodDescripition;
 @Data
 public class Config {
 
+	private String xgettextVersion;
+	
 	/**
 	 * Кодировка для сканируемыех файлов
 	 */
@@ -56,5 +60,18 @@ public class Config {
 	 * Максимальная дата изменения для всех сканируемых файлов. 
 	 */
 	private Date lastModified;
-	
+
+	public Config() {
+		super();
+		
+		try {
+			InputStream is = getClass().getResourceAsStream("/projectInfo.properties");
+			Properties props = new Properties();  
+			props.load(is);
+			xgettextVersion = props.getProperty("version");
+			
+		} catch (Exception e) {
+			xgettextVersion = "unknown";
+		}  
+	}
 }

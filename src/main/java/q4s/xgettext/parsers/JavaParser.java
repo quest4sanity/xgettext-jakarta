@@ -52,7 +52,11 @@ public class JavaParser extends AbstractGettextParser {
 
 	/**
 	 * Возвращает описание методов для первого попавшегося файла при выборе 
-	 * из списка дирректорий. 
+	 * из списка дирректорий.
+	 * 
+	 * @param is Входящий поток, из которого загружается содержимое файла.
+	 * 
+	 * @return Поток всех вызовов методов, которые парсер нашел в коде.
 	 */
 	public Stream<MethodCallExpr> getMethodCalls(InputStream is) {
 		CompilationUnit cu = StaticJavaParser.parse(is);

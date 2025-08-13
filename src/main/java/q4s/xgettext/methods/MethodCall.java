@@ -1,5 +1,6 @@
 package q4s.xgettext.methods;
 
+import java.text.MessageFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -68,6 +69,11 @@ public class MethodCall implements Comparable<MethodCall> {
 	/**
 	 * Сравнение двух строковых списков. 
 	 * Команды TR идут раньше чем TRN, TRN раньше чем TRC и TRNC
+	 * 
+	 * @param o1 Первый литерал
+	 * @param o2 Второй литерал
+	 * 
+	 * @return -1 - если первый меньше второго; 0 - если они равны; 1 - если второй больше.
 	 */
 	protected int compareLists(List<String> o1, List<String> o2) {
 		if(o1 == null && o2 == null) return 0;
@@ -84,6 +90,8 @@ public class MethodCall implements Comparable<MethodCall> {
 	
 	/**
 	 * Проверка, что хотя бы в одном литерале есть подстановки вида {0} 
+	 * 
+	 * @return true - если строка содержит подстановки в стилей {@link MessageFormat}.
 	 */
 	public boolean hasFormating() {
 		Stream<String> s = getMsgid().stream();

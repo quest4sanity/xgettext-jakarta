@@ -7,7 +7,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -18,6 +20,7 @@ import com.beust.jcommander.ParameterException;
 
 import q4s.xgettext.arguments.Arguments;
 import q4s.xgettext.formaters.GettextPotFormater;
+import q4s.xgettext.messages.specific.ProcessWraningParserNotFound;
 import q4s.xgettext.messages.specific.ProcessingErrorIO;
 import q4s.xgettext.methods.MethodDescripition;
 
@@ -78,17 +81,27 @@ public class Scan {
 		}
 	}
 
+    /**
+     * Ведущий метод, отвечающий за разбор файлов и запускающий построение
+     * результата. 
+     *  
+     * @param arguments Раскодированные аргументы приложения. 
+     * 
+     * @throws Exception При любой ошибке.
+     */
 	private void run(Arguments arguments) throws Exception {
 		Config config = convertAgrumetsToConfig(arguments);
 		
+		Map<File,File> absFiles = collectFileAbsolutePaths(config);
+		
 		// Найдем максимальную дату файла среди заявленных. 
-		config.setLastModified(config.getFilesFrom().stream()
-			.map(f -> new Date(f.lastModified()))
+		config.setLastModified(absFiles.entrySet().stream()
+			.map(f -> new Date(f.getKey().lastModified()))
 			.max(Date::compareTo)
 			.get());
 		
 		// Соберем в один поток команды для всех запрошенных файлов
-		Stream<CommandRegion> commands = collectCommands(config);
+		Stream<CommandRegion> commands = collectCommands(config, absFiles);
 		
 		// Построим текст POT файла
 		String content = new GettextPotFormater().format(commands, config);
@@ -139,37 +152,63 @@ public class Scan {
 	}
 	
 	/**
+	 * Метод на основании списка дирректорий (в которых осуществляется поиск)
+	 * и имен файлов собирает абсолютные пути файлов, и возвращает их. 
+	 * 
+	 * @param config Конфигурация проекта. 
+	 * 
+	 * @return Карта, ключем которой является абсолютный путь файла, для которых надо осуществлять 
+	 *         разбор, а значением - относительных путь. Если файл встречается в нескольких
+	 *         дирректориях, то его относительных путь может включаться несколько раз. 
+	 */
+	private Map<File,File> collectFileAbsolutePaths(Config config) {
+		Map<File,File> paths = new HashMap<>();
+		config.getFilesFrom().stream()
+			.forEach (file -> {
+				for(File dir: config.getDirectories()) {
+					File absoluteFile = new File(dir, file.toString());
+					if(absoluteFile.exists()) {
+						paths.put(absoluteFile, file);
+					}
+				}
+			});
+		return paths;
+	}
+	
+	/**
 	 * Соберем все команды трансляции во всех файлах во всех дирректориях, 
 	 * и отсортируем их по порядку: команда с параметрами, файл, положение в файле.
 	 * <p>
 	 * Возвращает команды для первого попавшегося файла при поиске по списку дирректорий. 
 
-	 * @param config
+	 * @param config Конфигурация проекта
+	 * 
+	 * @param absFiles Карта с путями файлов (см. {@link #collectFileAbsolutePaths(Config)}.
 	 * 
 	 * @return Список найденных описаний комманд трансляции. 
 	 */
-	private static Stream<CommandRegion> collectCommands(Config config) {
-			;
-		return config.getFilesFrom().stream()
-			.flatMap(file -> {
-				for(File dir: config.getDirectories()) {
-					File absoluteFile = new File(dir, file.toString());
-					if(absoluteFile.exists()) {
-						GettextParser parser = GettextParserFactory.getGettextParser(file);
-						if(parser != null) {
-							try(InputStream is = new FileInputStream(absoluteFile)) {
-								return parser.setConfigr(config)
-//									.setErrorProcessor(m -> Scan.errorProcessing(dir, m))
-									.parse(file, is);
-								
-							} catch (IOException e) {
-								messages.send(new ProcessingErrorIO(file, e));
-								return Stream.empty();
-							}
-						}
+	private Stream<CommandRegion> collectCommands(Config config, Map<File,File> absFiles) {
+		
+		return absFiles.entrySet().stream()
+			.flatMap(entry -> {
+				File absFile = entry.getKey();
+				File file = entry.getValue();
+				Stream<CommandRegion> result;
+				
+				GettextParser parser = GettextParserFactory.getGettextParser(absFile);
+				if(parser != null) {
+					try(InputStream is = new FileInputStream(absFile)) {
+						result = parser.setConfigr(config).parse(file, is);
+						
+					} catch (IOException e) {
+						messages.send(new ProcessingErrorIO(file, e));
+						result = Stream.empty();
 					}
+				} else {
+					messages.send(new ProcessWraningParserNotFound(file));
+					result = Stream.empty();
 				}
-				return Stream.empty();
+				return result;
 			});
 	}
 	
@@ -183,7 +222,7 @@ public class Scan {
 	 * @return Список имен файлов (не содержит имена папок). 
 	 */
 	@SuppressWarnings("unused")
-	private static List<File> scanFolders(List<File> directories, List<String> extensions) {
+	private List<File> scanFolders(List<File> directories, List<String> extensions) {
 		List<File> result = directories.stream()
 				.flatMap(dir -> FileUtils.listFiles(dir, extensions.toArray(new String[0]), true).stream())
 				.collect(Collectors.toList());

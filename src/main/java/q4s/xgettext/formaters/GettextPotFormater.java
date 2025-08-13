@@ -51,7 +51,7 @@ public class GettextPotFormater {
 		sb.append(MessageFormat.format("\"Content-Transfer-Encoding: {0}\\n\"\n", header.getContentTransferEncoding()));
 		sb.append(MessageFormat.format("\"Plural-Forms: nplurals={0}; {1};\\n\"\n", 
 				header.getNplurals(), header.getPluralForms()));
-		sb.append(MessageFormat.format("\"X-Generator: {0}\\n\"\n", header.getXGenerator()));
+		sb.append(MessageFormat.format("\"X-Generator: {0}\\n\"\n", header.getXGenerator() + "-" + config.getXgettextVersion()));
 		sb.append("\n");
 		
 		// Сгруппируем по содержимому команд (по значению их параметров). 

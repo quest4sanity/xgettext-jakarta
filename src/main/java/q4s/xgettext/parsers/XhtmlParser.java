@@ -48,11 +48,6 @@ public class XhtmlParser extends AbstractGettextParser {
 	@Getter
 	private String content;
 	
-	/**
-	 * Возвращает описание вызовов комманд для первого попавшегося файла 
-	 * при выборе из списка дирректорий. 
-	 * @throws IOException 
-	 */
 	@Override
 	public Stream<CommandRegion> parse(File file, InputStream is) {
 		this.file = file;
@@ -81,8 +76,6 @@ public class XhtmlParser extends AbstractGettextParser {
 	 * <p>
 	 * В поток входят тользко значения, которые потенциально содержат EL-выражения,
 	 * то есть, содержат их префикс. Остальные значения опускаются.  
-	 * 
-	 * @param content Содержимое XML файла. 
 	 * 
 	 * @return Поток из текстовых значений аттрибутов и общего текста (вне аттрибутов и комманд). 
 	 */
@@ -144,13 +137,10 @@ public class XhtmlParser extends AbstractGettextParser {
 	/**
 	 * Разпарсивание строковых констант и конвертирование в описание команд трансляции.  
 	 * 
-	 * @param file Файл, в которои приосходит работа. 
+	 * @param value Единичная строковая область. Это может быть или значение
+	 *              аттрибута, или значение свободного (не XML) текст.
 	 * 
-	 * @param content Текстовое представление файла (в UTF-8 и UNIX формате). 
-	 * 
-	 * @param commands Текстовое представление команд трансляции. 
-	 * 
-	 * @return Опиание команд трансляции. 
+	 * @return Опиание команд трансляции для EL-выражений, которые были найдены. 
 	 */
 	protected Stream<CommandRegion> convertToExpressions(String value) {
 		Stream.Builder<CommandRegion> sb = Stream.builder();

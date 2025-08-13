@@ -3,11 +3,24 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>q4s.gettext</groupId>
-	<artifactId>xgettext-jakarta</artifactId>
+	<groupId>q4s.gettext-commons</groupId>
+	<artifactId>xgettext-tool</artifactId>
 	<packaging>jar</packaging>
 	<version>0.2.0-SNAPSHOT</version>
 
+	<name>xgettext tool to use with Java (up to JRE 21) and JSF XHTML pages</name>
+	<description>
+		Данная утилита разработана в связке с плагином Maven и отдельной библиотекой
+		предназначеными для интернационализации Java-проектов способом, приятым
+		в сообществе Linux (с использованием утилит Gettext).
+		
+		Данная утилита умеет разбирать код Java вплоть до версии JRE 21 и Java Server Faces 
+		XHTML файлы. 
+	</description>
+	<!--
+	<url>https://maven.apache.org</url>
+	-->
+	
 	<licenses>
 		<license>
 			<name>GPL2 w/ CPE</name>
@@ -33,8 +46,53 @@
 
 		<maven.compiler.source>8</maven.compiler.source>
 		<maven.compiler.target>8</maven.compiler.target>
+		<gitUrl>quest4sanity/xgettext-jakarta</gitUrl>
 	</properties>
 
+	<!--
+	<scm>
+		<connection>scm:git:https://github.com/${gitUrl}.git</connection>
+		<developerConnection>scm:git:git@github.com:${gitUrl}.git</developerConnection>
+		<url>https://github.com/${gitUrl}</url>
+	</scm>
+	-->
+
+	<scm>
+		<connection>scm:ssh://viamir@192.168.212.23/home/viamir/git/gettext/xgettext-jakarta.git</connection>
+		<developerConnection>scm:ssh://viamir@192.168.212.23/home/viamir/git/gettext/xgettext-jakarta.git</developerConnection>
+	</scm>
+	
+	<profiles>
+		<profile>
+            <id>local</id>
+			<distributionManagement>
+				<repository>
+					<id>local-repositories</id>
+					<url>file://W:/Temp/maven/releases</url>
+				</repository>
+				<site>
+					<id>local-sites</id>
+					<name>GitHub Pages</name>
+					<url>file://W:/Temp/maven/sites</url>
+				</site>
+			</distributionManagement>
+		</profile>
+		<profile>
+            <id>github</id>
+			<distributionManagement>
+			    <repository>
+			        <id>github-packages</id>
+			        <name>Github Packages</name>
+			        <url>https://maven.pkg.github.com/${gitUrl}</url>
+			    </repository>
+				<site>
+					<id>github-pages</id>
+					<name>GitHub Pages</name>
+					<url>git:ssh://git@github.com/${gitUrl}.git?gh-pages#</url>
+				</site>
+			</distributionManagement>
+		</profile>
+	</profiles>
 	<dependencies>
 		<!-- EL-expression parser -->
 		<dependency>
@@ -43,7 +101,7 @@
 			<version>3.0.4</version>
 		</dependency>
 
-		<!-- Java code parser (up to 21) -->
+		<!-- Java code parser (up to JRE 21) -->
 		<dependency>
 			<groupId>com.github.javaparser</groupId>
 			<artifactId>javaparser-symbol-solver-core</artifactId>
@@ -113,30 +171,69 @@
 	</dependencies>
 
 	<build>
+		<resources>
+			<resource>
+				<filtering>true</filtering>
+				<directory>${basedir}/src/main/resources</directory>
+				<includes>
+					<include>**/*.properties</include>
+				</includes>
+			</resource>
+		</resources>
+		<testResources>
+			<testResource>
+				<filtering>true</filtering>
+				<directory>${basedir}/src/test/resources</directory>
+				<includes>
+					<include>**/*.properties</include>
+				</includes>
+			</testResource>
+			<testResource>
+				<filtering>false</filtering>
+				<directory>${basedir}/src/test/resources</directory>
+				<includes>
+					<include>**/*.java</include>
+					<include>**/*.xhtml</include>
+				</includes>
+			</testResource>
+			<testResource>
+				<filtering>false</filtering>
+				<directory>${project.build.directory}/generated-test-sources/xgettext</directory>
+				<includes>
+					<include>**/*.properties</include>
+				</includes>
+			</testResource>
+		</testResources>
 		<plugins>
+			<!-- Плагины, отвечающие за сборку приложения -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>3.8.1</version>
 			</plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                </configuration>
+            </plugin>
 			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<version>2.22.2</version>
-			</plugin>
-			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-				<version>2.7.18</version>
-				<configuration>
-					<mainClass>q4s.xgettext.scaner.Scan</mainClass>
-					<layout>JAR</layout>
-				</configuration>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>build-helper-maven-plugin</artifactId>
+				<version>3.3.0</version>
 				<executions>
 					<execution>
+						<id>add-test-sources</id>
+						<phase>generate-test-sources</phase>
 						<goals>
-							<goal>repackage</goal>
+							<goal>add-test-source</goal>
 						</goals>
+						<configuration>
+							<sources>
+								<source>${project.build.directory}/generated-test-sources/xgettext</source>
+							</sources>
+						</configuration>
 					</execution>
 				</executions>
 			</plugin>
@@ -195,38 +292,74 @@
                 -->
 			</plugin>
 			<plugin>
-				<groupId>org.codehaus.mojo</groupId>
-				<artifactId>build-helper-maven-plugin</artifactId>
-				<version>3.3.0</version>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<version>2.7.18</version>
+				<configuration>
+					<mainClass>q4s.xgettext.scaner.Scan</mainClass>
+					<layout>JAR</layout>
+				</configuration>
 				<executions>
 					<execution>
-						<id>add-test-sources</id>
-						<phase>generate-test-sources</phase>
 						<goals>
-							<goal>add-test-source</goal>
+							<goal>repackage</goal>
 						</goals>
-						<configuration>
-							<sources>
-								<source>${project.build.directory}/generated-test-sources/xgettext</source>
-							</sources>
-						</configuration>
 					</execution>
 				</executions>
 			</plugin>
-			<!--
+			
+			<!-- Плагин, отвечающий за тестирование проекта -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>2.22.2</version>
+			</plugin>
+			
+			<!-- Плагины, отвечающие за сборку релиза -->
+           <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>3.0.1</version>
+                <executions>
+                    <execution>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>jar-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+			<plugin>
+			    <groupId>org.apache.maven.plugins</groupId>
+			    <artifactId>maven-javadoc-plugin</artifactId>
+			    <version>3.6.3</version>
+				<configuration>
+					<source>8</source>
+				</configuration>
+			    <executions>
+			        <execution>
+			            <id>attach-javadocs</id>
+			            <goals>
+			                <goal>jar</goal>
+			            </goals>
+			        </execution>
+			    </executions>
+			</plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-release-plugin</artifactId>
-                <version>3.0.0-M1</version>
-                <configuration>                    
-                    <branchName>branch_${project.version}</branchName>                    
+                <version>3.0.1</version>
+                <configuration>
+                    <branchName>branch_${project.version}</branchName>
                     <dryRun>false</dryRun>
                     <preparationGoals />
-                    <arguments>-DskipTests -Dmaven.javadoc.skip=false -Dmaven.source.skip=false
-			-Djavax.faces.project_stage=Production</arguments>
+                    <arguments>-Dmaven.javadoc.skip=false -Dmaven.source.skip=false</arguments>
                     <scmCommentPrefix>-BUILD VERSION-</scmCommentPrefix>
+                    <!--
                     <resume>false</resume>
+                    -->
                 </configuration>
+                <!--
                 <dependencies>
                     <dependency>
                         <groupId>org.apache.maven.scm</groupId>
@@ -239,9 +372,53 @@
                         <version>${version.maven.scm.provider.gitexe}</version>
                     </dependency>
                 </dependencies>
+                -->
             </plugin>
-			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-site-plugin</artifactId>
+				<version>3.7.1</version>
+				<dependencies>
+					<dependency>
+						<groupId>net.trajano.wagon</groupId>
+						<artifactId>wagon-git</artifactId>
+						<version>2.0.2</version>
+					</dependency>
+				</dependencies>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-project-info-reports-plugin</artifactId>
+				<version>3.0.0</version>
+			</plugin>
+
+            <!--
+           <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-release-plugin</artifactId>
+                <version>3.1.1</version>
+                <configuration>                    
+                    <branchName>branch_${project.version}</branchName>                    
+                    <dryRun>false</dryRun>
+                    <preparationGoals />
+                    <arguments>-Dmaven.javadoc.skip=false -Dmaven.source.skip=false</arguments>
+                    <scmCommentPrefix>-BUILD VERSION-</scmCommentPrefix>
+                    <resume>false</resume>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.maven.scm</groupId>
+                        <artifactId>maven-scm-api</artifactId>
+                        <version>3.1.0</version>
+                    </dependency>                    
+                    <dependency>
+                        <groupId>org.apache.maven.scm</groupId>
+                        <artifactId>maven-scm-provider-gitexe</artifactId>
+                        <version>2.1.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+            -->
 		</plugins>
 	</build>
-
 </project>
